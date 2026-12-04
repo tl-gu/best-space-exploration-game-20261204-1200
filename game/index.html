@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARFALL FRONTIER — 12 Worlds, 40 Relics, 18 Anomalies</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060f; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #e8f4ff; font-size: 13px; }
+  .panel { position: absolute; background: rgba(10, 18, 34, 0.82); border: 1px solid rgba(94, 234, 255, 0.35); border-radius: 8px; padding: 8px 10px; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.5); }
+  .panel-title { font-size: 11px; letter-spacing: 0.12em; color: #5eeaff; font-weight: 700; margin-bottom: 5px; }
+  #panel-status { top: 12px; left: 12px; width: 292px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .bar-label { width: 52px; font-size: 11px; color: #8fa8c4; font-weight: 700; }
+  .bar-track { flex: 1; height: 10px; background: rgba(255, 255, 255, 0.12); border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; }
+  .bar-num { width: 74px; text-align: right; font-family: "SF Mono", Consolas, monospace; font-size: 11px; }
+  .status-line { margin-top: 5px; font-size: 12px; }
+  .status-warn { margin-top: 4px; color: #ff5d5d; font-weight: 700; font-size: 11px; }
+  #panel-clock { top: 12px; left: 50%; transform: translateX(-50%); text-align: center; min-width: 340px; }
+  .clock-storm { font-size: 15px; font-weight: 800; letter-spacing: 0.06em; }
+  .clock-storm b { color: #ffb454; }
+  .storm-active { color: #ff7a3c; }
+  .clock-world { font-size: 12px; color: #8fa8c4; margin-top: 2px; }
+  .clock-time { font-size: 11px; color: #8fa8c4; margin-top: 2px; }
+  #panel-map { top: 12px; right: 12px; width: 196px; text-align: center; }
+  #minimap { width: 176px; height: 176px; display: block; margin: 0 auto; }
+  #map-label { font-size: 10px; color: #8fa8c4; margin-top: 4px; }
+  #panel-quests { top: 148px; left: 12px; width: 292px; }
+  .quest { font-size: 12px; padding: 2px 0; color: #c8dcf0; }
+  .quest.done { color: #7dff9e; }
+  .quest-count { float: right; font-family: "SF Mono", Consolas, monospace; color: #5eeaff; }
+  #panel-log { top: 218px; right: 12px; width: 330px; max-height: 300px; overflow: hidden; }
+  .log-line { font-size: 11.5px; line-height: 1.45; padding: 2px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); color: #c8dcf0; }
+  .log-time { font-family: "SF Mono", Consolas, monospace; color: #8fa8c4; margin-right: 4px; }
+  .log-find { color: #ffd76a; }
+  .log-good { color: #7dff9e; }
+  .log-warn, .log-bad { color: #ff9a7a; }
+  #panel-scan { left: 12px; bottom: 108px; width: 292px; }
+  .scan-line { font-size: 12px; line-height: 1.45; color: #c8dcf0; }
+  #panel-landed { left: 318px; bottom: 108px; width: 330px; }
+  .relic-line { font-size: 12px; padding: 1px 0; color: #c8dcf0; }
+  .relic-line.done { color: #7dff9e; }
+  #panel-hotbar { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+  .hotbar-slot { display: flex; flex-direction: column; align-items: center; min-width: 108px; padding: 6px 8px; background: rgba(10, 18, 34, 0.82); border: 1px solid rgba(94, 234, 255, 0.35); border-radius: 8px; }
+  .hotbar-slot.empty { opacity: 0.45; }
+  .hotbar-key { font-size: 10px; color: #5eeaff; font-weight: 800; }
+  .hotbar-name { font-size: 11px; }
+  .hotbar-count { font-size: 12px; font-weight: 800; color: #ffd76a; }
+  #prompt { position: absolute; bottom: 76px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 700; color: #ffd76a; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+  #banner { position: absolute; top: 21%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800; letter-spacing: 0.08em; color: #ffd76a; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9); text-align: center; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+  #threats, #floats { position: absolute; inset: 0; overflow: hidden; }
+  .threat { position: absolute; transform: translate(-50%, -130%); border: 1px solid #ff5d5d; border-radius: 6px; background: rgba(10, 10, 20, 0.78); padding: 3px 7px; font-size: 11px; line-height: 1.3; white-space: nowrap; }
+  .threat span { display: block; color: #c8dcf0; font-size: 10px; }
+  .float-num { position: absolute; transform: translate(-50%, -50%); font-size: 14px; font-weight: 800; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(2, 4, 12, 0.55); z-index: 10; }
+  .overlay-card { max-width: 640px; width: 92%; background: rgba(8, 16, 32, 0.94); border: 1px solid rgba(94, 234, 255, 0.4); border-radius: 12px; padding: 26px 30px; text-align: center; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.7); }
+  .overlay-kicker { font-size: 11px; letter-spacing: 0.2em; color: #5eeaff; font-weight: 700; }
+  .overlay-card h1 { margin: 8px 0 4px; font-size: 44px; line-height: 1.02; letter-spacing: 0.04em; color: #fff; }
+  .overlay-sub { font-size: 13px; color: #ffd76a; font-weight: 700; }
+  .overlay-hook { font-size: 15px; line-height: 1.5; color: #c8dcf0; }
+  .overlay-controls { text-align: left; font-size: 12.5px; line-height: 1.7; color: #c8dcf0; columns: 2; column-gap: 24px; margin: 12px 0; }
+  .overlay-controls b { color: #5eeaff; font-family: "SF Mono", Consolas, monospace; }
+  .overlay-button { pointer-events: auto; cursor: pointer; margin-top: 10px; padding: 12px 26px; font-size: 15px; font-weight: 800; letter-spacing: 0.08em; color: #04121f; background: #5eeaff; border: none; border-radius: 8px; }
+  .overlay-button:hover { background: #8ff1ff; }
+  .overlay-best { margin-top: 12px; font-size: 12px; color: #8fa8c4; }
+  .overlay-foot { margin-top: 12px; font-size: 12px; color: #8fa8c4; font-style: italic; }
+  .overlay-stats { font-size: 14px; line-height: 1.7; color: #c8dcf0; margin: 10px 0; }
+  #shop, #codex { position: absolute; top: 50%; right: 360px; transform: translateY(-50%); width: 380px; max-height: 76vh; overflow-y: auto; display: none; z-index: 5; pointer-events: auto; }
+  .shop-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 12px; color: #c8dcf0; }
+  .shop-row.owned { opacity: 0.6; }
+  .shop-row.poor { opacity: 0.75; }
+  .shop-row button { pointer-events: auto; cursor: pointer; padding: 5px 10px; font-weight: 800; font-size: 12px; color: #04121f; background: #ffd76a; border: none; border-radius: 6px; white-space: nowrap; }
+  .shop-row button:disabled { background: #3a4a5e; color: #8fa8c4; cursor: default; }
+  .codex-row { padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 12px; color: #c8dcf0; line-height: 1.45; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Starfall Frontier: fly a ship between 12 worlds, scan them and chart 40 relics before the solar storm arrives"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="hud">
+  <div id="panel-status" class="panel"></div>
+  <div id="panel-clock" class="panel"></div>
+  <div id="panel-map" class="panel"><canvas id="minimap" width="176" height="176"></canvas><div id="map-label">STAR CHART — HELION SYSTEM</div></div>
+  <div id="panel-quests" class="panel"></div>
+  <div id="panel-log" class="panel"></div>
+  <div id="panel-scan" class="panel"></div>
+  <div id="panel-landed" class="panel" style="display:none"></div>
+  <div id="panel-hotbar"></div>
+  <div id="prompt"></div>
+  <div id="banner"></div>
+  <div id="threats"></div>
+  <div id="floats"></div>
+  <div id="shop" class="panel"></div>
+  <div id="codex" class="panel"></div>
+</div>
+<div id="overlay"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
